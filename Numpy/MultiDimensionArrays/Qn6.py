@@ -1,0 +1,3 @@
+# On a 100 * 100 grid over [0, 1]*[0, 1], solve a 2D steady-state field u(x, y) with top boundary u = 100, bottom boundary u = 0, and zero-gradient (insulated/impervious) side walls by copying adjacent interior columns onto u[:, 0] and u[:, -1] each iteration.
+# Task 1 : Vectorize the interior update and track iteration count until max change drops below 1e-5.
+# Task 2 : Use np.gradient(u, dy, dx) to get dudy and dudx, then compute gradient magnitude √((du/dx)^2 + (du/dy)^2) to find where the field changes steepest.
