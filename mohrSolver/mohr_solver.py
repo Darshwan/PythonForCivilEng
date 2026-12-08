@@ -18,7 +18,8 @@ def mohr(sigmaX, sigmaY, tauXY, thetaDeg):
     thetaP = np.degrees(phi / 2)
     return dict(c=c, R=R, s1=c+R, s2=c-R, tauMax=R, sigmaXp=sigmaXp, sigmaYp=sigmaYp, tauP=tauP, thetaP=thetaP) 
 
-res = mohr(80, -20, 30, 30)
-# Mapping the Dictionary
-for k, v in res.items():
-    print(f"{k}: {v:.4f}")
+if __name__ == "__main__":
+    res = mohr(80, -20, 30, 30)
+    # Mapping the Dictionary
+    for k, v in res.items():
+        print(f"{k}: {v:.4f}")
