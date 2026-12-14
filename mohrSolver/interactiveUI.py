@@ -1,6 +1,7 @@
 import matplotlib.pyplot as plt
 import numpy as np
 from mohr_solver import mohr
+from matplotlib.patches import Polygon
 
 SIGMA_MAX, TAU_MAX = 200, 150
 START = dict(sx=60, sy=-20, txy=30)
@@ -61,6 +62,80 @@ def draw_circle_preview(sx, sy, txy, theta=0.0):
     ax.set_title("Mohr's Circle")
     ax.grid(alpha=0.15)
 
+def draw_element(m, theta, scale):
+    """Draw the rotated stress element, normal/shear arrows, and axis labels."""
+    ax_el.clear()
+    ax_el.set_aspect("equal")
+    ax_el.axis("off")
+    ax_el.set_xlim(-3.3, 3.3)
+    ax_el.set_ylim(-3.0, 3.0)
+
+    th_rad = np.radians(theta)
+    rot = np.array([
+        [np.cos(th_rad), -np.sin(th_rad)],
+        [np.sin(th_rad), np.cos(th_rad)],
+    ])
+    to_screen = lambda vec: rot @ np.asarray(vec, dtype=float)
+
+    # Rotated square element from [-1, 1] x [-1, 1]
+    square_pts = np.array([[-1.0, -1.0], [1.0, -1.0], [1.0, 1.0], [-1.0, 1.0]]) @ rot.T
+    ax_el.add_patch(Polygon(square_pts, closed=True, fc="none", ec=C_CIRCLE, lw=2.5))
+
+    def draw_arrow(p_start, p_end, color):
+        ax_el.annotate(
+            "",
+            xy=to_screen(p_end),
+            xytext=to_screen(p_start),
+            arrowprops=dict(arrowstyle="-|>", color=color, lw=2.2, mutation_scale=14),
+        )
+
+    def arrow_len(val, lo=0.4, hi=1.3):
+        ratio = min(abs(val) / scale, 1.0) if scale > 0 else 0.0
+        return lo + (hi - lo) * ratio
+
+    eps = 5e-3 * scale
+
+    # Normal stresses on x' (axis=0) and y' (axis=1) faces
+    for axis, val, col in ((0, m["sx_p"], C_PT), (1, m["sy_p"], C_PRIN)):
+        if abs(val) < eps:
+            continue
+        length = arrow_len(val, lo=0.4, hi=1.3)
+        for sign in (+1.0, -1.0):
+            face = np.zeros(2)
+            face[axis] = sign
+            tip_out = face.copy()
+            tip_out[axis] = sign * (1.0 + length)
+            if val > 0:
+                draw_arrow(face, tip_out, col)   # Tension: outward
+            else:
+                draw_arrow(tip_out, face, col)   # Compression: inward
+
+        label_pt = np.zeros(2)
+        label_pt[axis] = 1.0 + length + 0.35
+        ax_el.text(*to_screen(label_pt), f"{val:.1f}", color=col, ha="center", va="center", fontsize=11)
+
+    # Shear stresses on x' and y' faces
+    tau_val = m["t_p"]
+    if abs(tau_val) > eps:
+        t_len = arrow_len(tau_val, lo=0.45, hi=0.8)
+        sgn = np.sign(tau_val)
+        off = 0.16
+        for sign in (+1.0, -1.0):
+            # +/- x' faces: shear along +/- y'
+            d_x = np.array([0.0, sign * sgn])
+            p_x = np.array([sign * (1.0 + off), sign * 0.55])
+            draw_arrow(p_x - d_x * t_len / 2.0, p_x + d_x * t_len / 2.0, C_SHEAR)
+
+            # +/- y' faces: shear along +/- x'
+            d_y = np.array([sign * sgn, 0.0])
+            p_y = np.array([sign * 0.55, sign * (1.0 + off)])
+            draw_arrow(p_y - d_y * t_len / 2.0, p_y + d_y * t_len / 2.0, C_SHEAR)
+
+        ax_el.text(*to_screen([1.5, 0.55]), f"{abs(tau_val):.1f}", color=C_SHEAR, ha="left", va="center", fontsize=11)
+
+    ax_el.text(*to_screen([0.5, 0.0]), "x'", color=C_PT, ha="center", va="center", fontsize=14)
+    ax_el.text(*to_screen([0.0, 0.5]), "y'", color=C_PRIN, ha="center", va="center", fontsize=14)
+    ax_el.set_title("Stress element  (pink = x' faces, yellow = y' faces, green = shear)", fontsize=11)
 
 if __name__ == "__main__":
     draw_circle_preview(START["sx"], START["sy"], START["txy"], theta=0.0)
