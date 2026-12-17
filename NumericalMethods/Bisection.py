@@ -57,7 +57,6 @@ for iteration, x0, f0 in guesses:
 # 4. Highlight final guess
 plt.axvline(root, color="green", linestyle="--", label=f"Final guess ~ {root:.4f}")
 
-plt.title("Bisection Hop Path: Watching Guesses Converge")
 plt.xlabel("x")
 plt.ylabel("f(x)")
 plt.legend()
